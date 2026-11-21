@@ -1,0 +1,72 @@
+# ============================================================================
+# Allow-list: only RTL/testbench/software sources, simulation scripts, test
+# input data, the design specification with its figures/diagrams, and README
+# are committed. Everything else (AI tooling, session notes, simulator output,
+# build products, archives, reference PDFs) stays local.
+# ============================================================================
+
+# 1. Project root: ignore everything ...
+/*
+
+# ... except these
+!/.gitignore
+!/README*
+!/rtl/
+!/tb/
+!/tc/
+!/sim/
+!/software/
+!/doc/
+
+# 2. rtl/, tb/, tc/: HDL source code only
+/rtl/*
+!/rtl/*.v
+!/rtl/*.vh
+!/rtl/*.sv
+!/rtl/*.svh
+!/rtl/fpga/
+/rtl/fpga/*
+!/rtl/fpga/*.v
+/tb/*
+!/tb/*.v
+!/tb/*.vh
+!/tb/*.sv
+!/tb/*.svh
+/tc/*
+!/tc/*.v
+!/tc/*.vh
+!/tc/*.sv
+!/tc/*.svh
+
+# 3. sim/: hand-written scripts only (no work/, log/, coverage/, *.ucdb, *.wlf, ...)
+/sim/*
+!/sim/Makefile
+!/sim/*.f
+!/sim/pat.list
+!/sim/*.csh
+!/sim/*.tcl
+!/sim/script/
+
+# 4. software/: sources only
+/software/build/
+
+# 5. doc/: spec, figures, diagrams, test input data
+/doc/*
+!/doc/spec/
+!/doc/diagram/
+!/doc/database/
+/doc/spec/*
+!/doc/spec/riscv_soc_conv3x3_design_spec.md
+!/doc/spec/riscv_soc_conv3x3_design_spec_VI.md
+!/doc/spec/architecture/
+!/doc/spec/figures/
+/doc/database/output/*
+
+# 6. Anywhere: tool / editor leftovers
+__pycache__/
+*.pyc
+*~
+*.swp
+.DS_Store
+.gitkeep
+!/doc/database/output/.gitkeep

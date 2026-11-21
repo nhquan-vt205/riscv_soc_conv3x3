@@ -1,0 +1,9 @@
+// Regression list: one test ID per line (tc/<ID>.v); lines starting with // are skipped.
+
+// --- conv_mmio ---
+TC_CONV_MMIO_001
+
+// --- main ---
+TC_SOC_TOP_001
+TC_SOC_TOP_002
+TC_SOC_TOP_003

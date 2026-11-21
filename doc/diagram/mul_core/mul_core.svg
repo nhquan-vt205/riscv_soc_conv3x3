@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1210" height="570" viewBox="0 0 1210 570"
+     font-family="Calibri, Arial, sans-serif" font-size="13">
+  <!-- module : mul_core -->
+  <!-- stage  : 2 - diagram L1 -->
+  <!-- source : doc/spec/architecture/mul_core_spec.md -->
+  <desc id="model"><![CDATA[
+// i_clk rising edge; i_reset asynchronous active-high. No '*' operator: shifts and adds only.
+// Latency 2: i_start at cycle t -> o_done = 1 and o_result = i_a * i_b at cycle t + 2.
+// Approved abstraction: partial products -> cloud_pp, 4-level adder tree -> blk_tree.
+o_result = result_q;
+o_done   = done_q;
+[mux_a]
+a_d = i_start ? i_a : a_q;
+[reg_a]
+a_q <= a_d @(rst=16'h0);
+[mux_b]
+b_d = i_start ? i_b : b_q;
+[reg_b]
+b_q <= b_d @(rst=16'h0);
+[reg_valid]
+valid_q <= i_start @(rst=1'b0);
+[cloud_pp]
+// b = -b[15]*2^15 + sum(b[i]*2^i, i=0..14); a_ext = a_q sign-extended to 32 bit
+a_ext = {{16{a_q[15]}}, a_q};
+pp0  = b_q[0] ? a_ext : 32'h0;
+pp1  = b_q[1] ? (a_ext << 1) : 32'h0;
+pp2  = b_q[2] ? (a_ext << 2) : 32'h0;
+pp3  = b_q[3] ? (a_ext << 3) : 32'h0;
+pp4  = b_q[4] ? (a_ext << 4) : 32'h0;
+pp5  = b_q[5] ? (a_ext << 5) : 32'h0;
+pp6  = b_q[6] ? (a_ext << 6) : 32'h0;
+pp7  = b_q[7] ? (a_ext << 7) : 32'h0;
+pp8  = b_q[8] ? (a_ext << 8) : 32'h0;
+pp9  = b_q[9] ? (a_ext << 9) : 32'h0;
+pp10 = b_q[10] ? (a_ext << 10) : 32'h0;
+pp11 = b_q[11] ? (a_ext << 11) : 32'h0;
+pp12 = b_q[12] ? (a_ext << 12) : 32'h0;
+pp13 = b_q[13] ? (a_ext << 13) : 32'h0;
+pp14 = b_q[14] ? (a_ext << 14) : 32'h0;
+pp15 = b_q[15] ? (a_ext << 15) : 32'h0;
+[blk_tree]
+// level 1: pairs; the sign row pp15 is subtracted
+s1_0 = pp0  + pp1;   s1_1 = pp2  + pp3;   s1_2 = pp4  + pp5;   s1_3 = pp6  + pp7;
+s1_4 = pp8  + pp9;   s1_5 = pp10 + pp11;  s1_6 = pp12 + pp13;  s1_7 = pp14 - pp15;
+// levels 2..4, all modulo 2^32
+s2_0 = s1_0 + s1_1;  s2_1 = s1_2 + s1_3;  s2_2 = s1_4 + s1_5;  s2_3 = s1_6 + s1_7;
+s3_0 = s2_0 + s2_1;  s3_1 = s2_2 + s2_3;
+prod = s3_0 + s3_1;
+[mux_r]
+result_d = valid_q ? prod : result_q;
+[reg_result]
+result_q <= result_d @(rst=32'h0);
+[reg_done]
+done_q <= valid_q @(rst=1'b0);
+]]></desc>
+  <style>
+    .w{fill:none;stroke:#000;stroke-width:1.5}
+    .s{fill:#fff;stroke:#000;stroke-width:1.5}
+    .dot{fill:#000}
+    text{fill:#000}
+  </style>
+  <rect width="100%" height="100%" fill="#fff"/>
+  <g id="mux_a"><path class="s" d="M200,60 L230,75 L230,115 L200,130 Z"/><text x="205" y="88">0</text><text x="205" y="118">1</text></g>
+  <text x="132" y="118" text-anchor="end">i_a[15:0]</text>
+  <path class="w" d="M140,114 H200"/>
+  <path class="w" d="M230,95 H280"/>
+  <g id="reg_a"><rect class="s" x="286" y="34" width="70" height="110"/><rect class="s" x="280" y="40" width="70" height="110"/><path class="w" d="M280,120 L294,130 L280,140"/><circle class="s" cx="315.0" cy="155" r="5"/><text x="315.0" y="90" text-anchor="middle">a_q</text><text x="315.0" y="106" text-anchor="middle">[15:0]</text></g>
+  <text x="315.0" y="177" text-anchor="middle">i_reset</text>
+  <circle class="dot" cx="380" cy="95" r="4"/>
+  <path class="w" d="M380,95 V20 H190 V84 H200"/>
+  <g id="mux_b"><path class="s" d="M200,240 L230,255 L230,295 L200,310 Z"/><text x="205" y="268">0</text><text x="205" y="298">1</text></g>
+  <text x="132" y="298" text-anchor="end">i_b[15:0]</text>
+  <path class="w" d="M140,294 H200"/>
+  <path class="w" d="M230,275 H280"/>
+  <g id="reg_b"><rect class="s" x="286" y="214" width="70" height="110"/><rect class="s" x="280" y="220" width="70" height="110"/><path class="w" d="M280,300 L294,310 L280,320"/><circle class="s" cx="315.0" cy="335" r="5"/><text x="315.0" y="270" text-anchor="middle">b_q</text><text x="315.0" y="286" text-anchor="middle">[15:0]</text></g>
+  <text x="315.0" y="357" text-anchor="middle">i_reset</text>
+  <circle class="dot" cx="380" cy="275" r="4"/>
+  <path class="w" d="M380,275 V195 H190 V264 H200"/>
+  <text x="132" y="464" text-anchor="end">i_start</text>
+  <path class="w" d="M140,460 H280"/>
+  <g id="reg_valid"><rect class="s" x="280" y="405" width="70" height="110"/><path class="w" d="M280,485 L294,495 L280,505"/><circle class="s" cx="315.0" cy="520" r="5"/><text x="315.0" y="464" text-anchor="middle">valid_q</text></g>
+  <text x="315.0" y="542" text-anchor="middle">i_reset</text>
+  <circle class="dot" cx="215" cy="460" r="4"/>
+  <path class="w" d="M215,460 V302.5"/>
+  <circle class="dot" cx="170" cy="460" r="4"/>
+  <path class="w" d="M170,460 V145 H215 V122.5"/>
+  <path class="w" d="M356,95 H440 V170 H505"/>
+  <text x="386" y="90">a_q[15:0]</text>
+  <path class="w" d="M356,275 H440 V220 H505"/>
+  <text x="386" y="270">b_q[15:0]</text>
+  <path class="w" d="M600,195 H680"/>
+  <text x="676" y="189" text-anchor="end">pp0..pp15</text>
+  <g id="cloud_pp" transform="translate(485,145)"><path class="s" transform="scale(1.0)" d="M20,60 a18,18 0 0 1 -2,-34 a22,22 0 0 1 38,-14 a22,22 0 0 1 40,2 a20,20 0 0 1 22,30 a18,18 0 0 1 -18,28 a22,22 0 0 1 -38,4 a22,22 0 0 1 -42,-16 Z"/></g>
+  <g id="blk_tree"><rect class="s" x="680" y="140" width="120" height="110"/><text x="740.0" y="199.0" text-anchor="middle">adder_tree</text></g>
+  <path class="w" d="M800,194 H860"/>
+  <text x="804" y="188">prod[31:0]</text>
+  <g id="mux_r"><path class="s" d="M860,140 L890,155 L890,195 L860,210 Z"/><text x="865" y="168">0</text><text x="865" y="198">1</text></g>
+  <path class="w" d="M890,175 H940"/>
+  <g id="reg_result"><rect class="s" x="946" y="114" width="70" height="110"/><rect class="s" x="940" y="120" width="70" height="110"/><path class="w" d="M940,200 L954,210 L940,220"/><circle class="s" cx="975.0" cy="235" r="5"/><text x="975.0" y="170" text-anchor="middle">result_q</text><text x="975.0" y="186" text-anchor="middle">[31:0]</text></g>
+  <text x="975.0" y="257" text-anchor="middle">i_reset</text>
+  <circle class="dot" cx="1040" cy="175" r="4"/>
+  <path class="w" d="M1040,175 V100 H840 V164 H860"/>
+  <path class="w" d="M1016,175 H1180"/>
+  <text x="1180" y="171" text-anchor="end">o_result[31:0]</text>
+  <path class="w" d="M350,460 H875 V202.5"/>
+  <text x="360" y="455">valid_q</text>
+  <circle class="dot" cx="875" cy="460" r="4"/>
+  <path class="w" d="M875,460 H940"/>
+  <g id="reg_done"><rect class="s" x="940" y="405" width="70" height="110"/><path class="w" d="M940,485 L954,495 L940,505"/><circle class="s" cx="975.0" cy="520" r="5"/><text x="975.0" y="464" text-anchor="middle">done_q</text></g>
+  <text x="975.0" y="542" text-anchor="middle">i_reset</text>
+  <path class="w" d="M1010,460 H1180"/>
+  <text x="1180" y="456" text-anchor="end">o_done</text>
+</svg>

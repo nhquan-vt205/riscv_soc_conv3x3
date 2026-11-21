@@ -1,0 +1,81 @@
+{
+ "signal": [
+  {
+   "name": "i_clk",
+   "wave": "p......"
+  },
+  [
+   "reset",
+   {
+    "name": "i_reset",
+    "wave": "0.1.0.."
+   }
+  ],
+  [
+   "u_cs",
+   {
+    "name": "o_busy",
+    "wave": "1.0...."
+   },
+   {
+    "name": "o_done",
+    "wave": "0......"
+   }
+  ],
+  [
+   "u_core",
+   {
+    "name": "state_q",
+    "wave": "==.=...",
+    "data": [
+     "MUL",
+     "WAIT",
+     "IDLE"
+    ]
+   },
+   {
+    "name": "tap_q",
+    "wave": "=.=....",
+    "data": [
+     "t",
+     "0"
+    ]
+   },
+   {
+    "name": "acc_q",
+    "wave": "=.=....",
+    "data": [
+     "acc",
+     "0"
+    ]
+   }
+  ],
+  [
+   "registers",
+   {
+    "name": "IMG_WIDTH",
+    "wave": "=.=....",
+    "data": [
+     "W",
+     "0"
+    ]
+   },
+   {
+    "name": "img_mem / ker_mem",
+    "wave": "=......",
+    "data": [
+     "kept (no reset)"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-007 Reset during a run (asynchronous assertion)"
+ },
+ "foot": {
+  "text": "Registers, BUSY/DONE and the FSM clear at once; the memories keep their content"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

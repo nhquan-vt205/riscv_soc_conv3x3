@@ -1,0 +1,78 @@
+{
+ "signal": [
+  {
+   "name": "i_clk",
+   "wave": "p......"
+  },
+  [
+   "MMIO (conv_mmio)",
+   {
+    "name": "i_we",
+    "wave": "11110.."
+   },
+   {
+    "name": "i_re",
+    "wave": "00001.."
+   },
+   {
+    "name": "i_off",
+    "wave": "======.",
+    "data": [
+     "IMG_ADDR",
+     "IMG_DATA",
+     "IMG_DATA",
+     "CTRL",
+     "IMG_DATA",
+     "IMG_ADDR"
+    ]
+   },
+   {
+    "name": "i_wdata",
+    "wave": "=====x.",
+    "data": [
+     "0",
+     "d0",
+     "d1",
+     "1",
+     "d2"
+    ]
+   },
+   {
+    "name": "o_rdata",
+    "wave": "x....=.",
+    "data": [
+     "2"
+    ]
+   }
+  ],
+  [
+   "internal",
+   {
+    "name": "img_wr",
+    "wave": "0110..."
+   },
+   {
+    "name": "img_addr_q",
+    "wave": "x===...",
+    "data": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "name": "busy",
+    "wave": "0...1.."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-005 OP-LOAD: IMG_DATA writes with auto-increment; write while BUSY ignored"
+ },
+ "foot": {
+  "text": "img_mem[0]=d0, img_mem[1]=d1; d2 is dropped because BUSY = 1, IMG_ADDR stays 2. KER_DATA behaves the same (9 entries)"
+ },
+ "config": {
+  "hscale": 3
+ }
+}

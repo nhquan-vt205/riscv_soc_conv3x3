@@ -1,0 +1,106 @@
+{
+ "signal": [
+  {
+   "name": "i_clk",
+   "wave": "p......."
+  },
+  [
+   "MMIO (conv_mmio)",
+   {
+    "name": "i_we",
+    "wave": "10......"
+   },
+   {
+    "name": "i_off",
+    "wave": "==......",
+    "data": [
+     "CTRL",
+     "STATUS"
+    ]
+   },
+   {
+    "name": "i_wdata[0]",
+    "wave": "10......"
+   }
+  ],
+  [
+   "u_cs",
+   {
+    "name": "o_start",
+    "wave": "10......"
+   },
+   {
+    "name": "o_busy",
+    "wave": "01......"
+   },
+   {
+    "name": "o_done",
+    "wave": "10......"
+   }
+  ],
+  [
+   "u_core",
+   {
+    "name": "state_q",
+    "wave": "===.==.=",
+    "data": [
+     "IDLE",
+     "MUL",
+     "WAIT",
+     "MUL",
+     "WAIT",
+     "MUL"
+    ]
+   },
+   {
+    "name": "tap_q",
+    "wave": "=...=..=",
+    "data": [
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "name": "pix_idx_q",
+    "wave": "==..=..=",
+    "data": [
+     "old",
+     "0",
+     "1",
+     "2"
+    ]
+   },
+   {
+    "name": "acc_q",
+    "wave": "==..=..=",
+    "data": [
+     "old",
+     "0",
+     "p0",
+     "p0+p1"
+    ]
+   }
+  ],
+  [
+   "u_mul",
+   {
+    "name": "i_start",
+    "wave": "010.10.1"
+   },
+   {
+    "name": "o_done",
+    "wave": "0..10.10"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-001 OP-START: START accepted, BUSY set, first kernel taps"
+ },
+ "foot": {
+  "text": "One product per tap: S_MUL issues, o_done 2 cycles later, accumulate; 3 cycles per tap"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

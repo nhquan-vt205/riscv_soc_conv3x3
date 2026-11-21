@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1190" height="470" viewBox="0 0 1190 470"
+     font-family="Calibri, Arial, sans-serif" font-size="13">
+  <!-- module : ctrl_status -->
+  <!-- stage  : 2 - diagram L2 -->
+  <!-- source : doc/spec/architecture/ctrl_status_spec.md -->
+  <desc id="model"><![CDATA[
+// i_clk rising edge; i_reset asynchronous active-high (reset bubble on every FF)
+o_busy = busy_q;
+o_done = done_q;
+[gate_fin]
+fin_set = i_finish & busy_q;              // finish accepted only while BUSY
+[gate_start]
+o_start = i_ctrl_wr & i_ctrl_start & ~busy_q;
+[gate_bhold]
+busy_hold = busy_q & ~fin_set;            // = busy_q & ~i_finish
+[gate_bset]
+busy_d = o_start | busy_hold;             // o_start -> 1; finish -> 0; else hold
+[reg_busy]
+busy_q <= busy_d @(rst=1'b0);
+[gate_dor]
+done_set = fin_set | done_q;
+[gate_dclr]
+done_d = ~o_start & done_set;             // o_start -> 0; finish -> 1; else hold
+[reg_done]
+done_q <= done_d @(rst=1'b0);
+[bus_status]
+o_status = {30'h0, done_q, busy_q};
+]]></desc>
+  <style>
+    .w{fill:none;stroke:#000;stroke-width:1.5}
+    .s{fill:#fff;stroke:#000;stroke-width:1.5}
+    .dot{fill:#000}
+    text{fill:#000}
+  </style>
+  <rect width="100%" height="100%" fill="#fff"/>
+  <text x="132" y="89" text-anchor="end">i_finish</text>
+  <path class="w" d="M140,85 H300"/>
+  <text x="132" y="184" text-anchor="end">i_ctrl_wr</text>
+  <path class="w" d="M140,180 H300"/>
+  <text x="132" y="204" text-anchor="end">i_ctrl_start</text>
+  <path class="w" d="M140,200 H300"/>
+  <g id="gate_fin"><path class="s" d="M300,50 H330 A25.0,25.0 0 0 1 330,100 H300 Z"/></g>
+  <g id="gate_start"><path class="s" d="M300,140 H330 A40.0,40.0 0 0 1 330,220 H300 Z"/><circle class="s" cx="296" cy="160" r="4"/></g>
+  <path class="w" d="M830,95 V20 H270 V160 H292"/>
+  <circle class="dot" cx="830" cy="95" r="4"/>
+  <circle class="dot" cx="270" cy="65" r="4"/>
+  <path class="w" d="M270,65 H300"/>
+  <circle class="dot" cx="490" cy="20" r="4"/>
+  <path class="w" d="M490,20 V65 H520"/>
+  <path class="w" d="M355,75 H460 V325 H485.9"/>
+  <circle class="dot" cx="460" cy="85" r="4"/>
+  <path class="w" d="M460,85 H512"/>
+  <text x="362" y="70">fin_set</text>
+  <path class="w" d="M370,180 H1160"/>
+  <text x="1160" y="176" text-anchor="end">o_start</text>
+  <circle class="dot" cx="595" cy="180" r="4"/>
+  <path class="w" d="M595,180 V95 H625.9"/>
+  <path class="w" d="M595,180 V325 H632"/>
+  <g id="gate_bhold"><path class="s" d="M520,50 H550 A25.0,25.0 0 0 1 550,100 H520 Z"/><circle class="s" cx="516" cy="85" r="4"/></g>
+  <path class="w" d="M575,75 H625.9"/>
+  <g id="gate_bset"><path class="s" d="M620,60 Q660,60 690,85.0 Q660,110 620,110 Q634,85.0 620,60 Z"/></g>
+  <path class="w" d="M690,85 H715 V95 H740"/>
+  <g id="reg_busy"><rect class="s" x="740" y="40" width="70" height="110"/><path class="w" d="M740,120 L754,130 L740,140"/><circle class="s" cx="775.0" cy="155" r="5"/><text x="775.0" y="99" text-anchor="middle">busy_q</text></g>
+  <text x="775.0" y="177" text-anchor="middle">i_reset</text>
+  <path class="w" d="M810,95 H1160"/>
+  <text x="1160" y="91" text-anchor="end">o_busy</text>
+  <text x="836" y="90">busy_q</text>
+  <g id="gate_dor"><path class="s" d="M480,310 Q520,310 550,335.0 Q520,360 480,360 Q494,335.0 480,310 Z"/></g>
+  <g id="gate_dclr"><path class="s" d="M640,310 H670 A25.0,25.0 0 0 1 670,360 H640 Z"/><circle class="s" cx="636" cy="325" r="4"/></g>
+  <path class="w" d="M550,335 H570 V345 H640"/>
+  <text x="574" y="362">done_set</text>
+  <path class="w" d="M695,335 H740"/>
+  <g id="reg_done"><rect class="s" x="740" y="280" width="70" height="110"/><path class="w" d="M740,360 L754,370 L740,380"/><circle class="s" cx="775.0" cy="395" r="5"/><text x="775.0" y="339" text-anchor="middle">done_q</text></g>
+  <text x="775.0" y="417" text-anchor="middle">i_reset</text>
+  <path class="w" d="M810,335 H1160"/>
+  <text x="1160" y="331" text-anchor="end">o_done</text>
+  <text x="836" y="330">done_q</text>
+  <circle class="dot" cx="830" cy="335" r="4"/>
+  <path class="w" d="M830,335 V450 H470 V345 H485.9"/>
+  <g id="bus_status"><rect class="s" x="1000" y="200" width="25" height="100"/></g>
+  <circle class="dot" cx="900" cy="95" r="4"/>
+  <path class="w" d="M900,95 V250 H1000"/>
+  <text x="996" y="246" text-anchor="end">[0]</text>
+  <circle class="dot" cx="920" cy="335" r="4"/>
+  <path class="w" d="M920,335 V280 H1000"/>
+  <text x="996" y="276" text-anchor="end">[1]</text>
+  <path class="w" d="M960,220 H1000"/>
+  <text x="955" y="224" text-anchor="end">30'h0</text>
+  <text x="996" y="216" text-anchor="end">[31:2]</text>
+  <path class="w" d="M1025,250 H1160"/>
+  <text x="1160" y="246" text-anchor="end">o_status[31:0]</text>
+</svg>

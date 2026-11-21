@@ -1,0 +1,96 @@
+{
+ "signal": [
+  {
+   "name": "i_clk",
+   "wave": "p......"
+  },
+  [
+   "u_core",
+   {
+    "name": "state_q",
+    "wave": "===.==.",
+    "data": [
+     "MUL",
+     "WAIT",
+     "WRITE",
+     "MUL",
+     "WAIT"
+    ]
+   },
+   {
+    "name": "tap_q",
+    "wave": "=...=..",
+    "data": [
+     "8",
+     "0"
+    ]
+   },
+   {
+    "name": "col_q",
+    "wave": "=...=..",
+    "data": [
+     "c",
+     "c+1"
+    ]
+   },
+   {
+    "name": "pix_idx_q",
+    "wave": "=...=..",
+    "data": [
+     "base+2W+2",
+     "base+1"
+    ]
+   },
+   {
+    "name": "acc_q",
+    "wave": "=..==..",
+    "data": [
+     "S8",
+     "S8+p8",
+     "0"
+    ]
+   },
+   {
+    "name": "o_out_we",
+    "wave": "0..10.."
+   },
+   {
+    "name": "o_out_idx",
+    "wave": "=...=..",
+    "data": [
+     "k",
+     "k+1"
+    ]
+   },
+   {
+    "name": "o_out_data",
+    "wave": "=..==..",
+    "data": [
+     "S8",
+     "C[k]",
+     "0"
+    ]
+   }
+  ],
+  [
+   "u_mul",
+   {
+    "name": "i_start",
+    "wave": "10..1.."
+   },
+   {
+    "name": "o_done",
+    "wave": "0.10..."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-002 OP-PIXEL: last tap, output write, step to the next window"
+ },
+ "foot": {
+  "text": "28 cycles per output pixel = 9 taps x 3 + 1 write; C[k] = S8 + p8 written in S_WRITE"
+ },
+ "config": {
+  "hscale": 3
+ }
+}

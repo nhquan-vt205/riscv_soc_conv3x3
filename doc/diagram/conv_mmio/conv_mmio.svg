@@ -1,0 +1,367 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2280" height="1820" viewBox="0 0 2280 1820"
+     font-family="Calibri, Arial, sans-serif" font-size="13">
+  <!-- module : conv_mmio -->
+  <!-- stage  : 2 - diagram L1 -->
+  <!-- source : doc/spec/architecture/conv_mmio_spec.md -->
+  <desc id="model"><![CDATA[
+// i_clk rising edge; i_reset asynchronous active-high (all registers and both instances).
+// Approved abstraction: offset decode -> cloud_dec, o_rdata read path -> blk_rdata; children u_cs, u_core.
+// busy = u_cs.o_busy. Memories have no reset; they are written in a separate always @(posedge i_clk) block.
+[cloud_dec]
+sel[k] = (i_off == 6'dk);                // k = 0..9, one-hot offset decode (sel[1] unused)
+o_hit  = (i_off <= 6'd9);
+[gate_we]
+we_sel[8:0] = sel[8:0] & {9{i_we}};      // [0] ctrl_wr [2] wr_w [3] wr_h [4] ld_img [5] img data [6] ld_ker [7] ker data [8] ld_out
+[bus_wsel]
+// split of we_sel: fields [0] [4] [5] [6] [7] [8]
+[bus_wsel2]
+// split of we_sel: fields [2] [3]
+[u_cs]
+ctrl_status u_cs (.i_ctrl_wr(we_sel[0]), .i_ctrl_start(i_wdata[0]), .i_finish(core_finish),
+                  .o_start(cs_start), .o_busy(busy), .o_done(), .o_status(cs_status));
+[mux_w]
+width_d = we_sel[2] ? i_wdata : width_q;
+[reg_w]
+width_q <= width_d @(rst=32'h0);
+[mux_h]
+height_d = we_sel[3] ? i_wdata : height_q;
+[reg_h]
+height_q <= height_d @(rst=32'h0);
+[op_img_ok]
+img_ok = (img_addr_q < 32'd256);
+[gate_img_wr]
+img_wr = img_ok & ~busy & we_sel[5];
+[op_img_inc]
+img_addr_p1 = img_addr_q + 32'd1;        // 32-bit wrap-around
+[mux_img_inc]
+img_addr_n = img_wr ? img_addr_p1 : img_addr_q;
+[mux_img_ld]
+img_addr_d = we_sel[4] ? i_wdata : img_addr_n;
+[reg_img]
+img_addr_q <= img_addr_d @(rst=32'h0);
+[mem_img]
+reg [7:0] img_mem [0:255];
+img_mem[img_addr_q[7:0]] <= i_wdata[7:0] @(en=img_wr);
+img_rd   = img_mem[img_addr_q[7:0]];     // CPU read port (RA/RD)
+core_pix = img_mem[core_img_idx];        // core read port (RA_c/RD_c)
+[op_ker_ok]
+ker_ok = (ker_addr_q < 32'd9);
+[gate_ker_wr]
+ker_wr = ker_ok & ~busy & we_sel[7];
+[op_ker_inc]
+ker_addr_p1 = ker_addr_q + 32'd1;
+[mux_ker_inc]
+ker_addr_n = ker_wr ? ker_addr_p1 : ker_addr_q;
+[mux_ker_ld]
+ker_addr_d = we_sel[6] ? i_wdata : ker_addr_n;
+[reg_ker]
+ker_addr_q <= ker_addr_d @(rst=32'h0);
+[mem_ker]
+reg [7:0] ker_mem [0:8];
+ker_mem[ker_addr_q[3:0]] <= i_wdata[7:0] @(en=ker_wr);
+ker_rd  = ker_mem[ker_addr_q[3:0]];      // CPU read port, used only when ker_addr_q < 9
+ker_raw = ker_mem[core_ker_idx];         // core read port, used only when core_ker_idx < 9
+[op_coef_ok]
+coef_ok = (core_ker_idx < 4'd9);
+[mux_coef]
+core_coef = coef_ok ? ker_raw : 8'h00;
+[op_out_ok]
+out_ok = (out_addr_q < 32'd196);
+[gate_out_rd]
+out_rd = out_ok & ~busy & sel[9] & i_re;
+[op_out_inc]
+out_addr_p1 = out_addr_q + 32'd1;
+[mux_out_inc]
+out_addr_n = out_rd ? out_addr_p1 : out_addr_q;
+[mux_out_ld]
+out_addr_d = we_sel[8] ? i_wdata : out_addr_n;
+[reg_out]
+out_addr_q <= out_addr_d @(rst=32'h0);
+[op_oidx_ok]
+oidx_ok = (core_out_idx < 8'd196);
+[gate_out_we]
+out_we = core_out_we & oidx_ok;
+[mem_out]
+reg [31:0] out_mem [0:195];
+out_mem[core_out_idx] <= core_out_data @(en=out_we);
+out_rdata = out_mem[out_addr_q[7:0]];    // CPU read port, used only when out_addr_q < 196
+[u_core]
+conv_core u_core (.i_start(cs_start), .i_width(width_q), .i_height(height_q),
+                  .o_img_idx(core_img_idx), .i_img_pix(core_pix),
+                  .o_ker_idx(core_ker_idx), .i_ker_coef(core_coef),
+                  .o_out_we(core_out_we), .o_out_idx(core_out_idx), .o_out_data(core_out_data),
+                  .o_finish(core_finish));
+[blk_rdata]
+o_rdata = (i_off == 6'd1) ? cs_status :
+          (i_off == 6'd2) ? width_q :
+          (i_off == 6'd3) ? height_q :
+          (i_off == 6'd4) ? img_addr_q :
+          (i_off == 6'd5) ? ((img_addr_q < 32'd256) ? {24'h0, img_rd} : 32'h0) :
+          (i_off == 6'd6) ? ker_addr_q :
+          (i_off == 6'd7) ? ((ker_addr_q < 32'd9) ? {{24{ker_rd[7]}}, ker_rd} : 32'h0) :
+          (i_off == 6'd8) ? out_addr_q :
+          (i_off == 6'd9) ? ((~busy & (out_addr_q < 32'd196)) ? out_rdata : 32'h0) :
+                            32'h0;       // offset 0 (CONV_CTRL reads 0) and offsets 10..63
+]]></desc>
+  <style>
+    .w{fill:none;stroke:#000;stroke-width:1.5}
+    .s{fill:#fff;stroke:#000;stroke-width:1.5}
+    .dot{fill:#000}
+    text{fill:#000}
+  </style>
+  <rect width="100%" height="100%" fill="#fff"/>
+  <text x="132" y="24" text-anchor="end">i_wdata[31:0]</text>
+  <path class="w" d="M140,20 H640"/>
+  <path class="w" d="M640,20 V1624"/>
+  <text x="132" y="109" text-anchor="end">i_off[5:0]</text>
+  <path class="w" d="M140,105 H172"/>
+  <circle class="dot" cx="155" cy="105" r="4"/>
+  <path class="w" d="M155,105 V30 H1975 V280"/>
+  <text x="1979" y="274">i_off[5:0]</text>
+  <path class="w" d="M283,85 H300 V50 H2250"/>
+  <text x="2250" y="46" text-anchor="end">o_hit</text>
+  <path class="w" d="M285,120 H330"/>
+  <text x="296" y="100">sel[8:0]</text>
+  <text x="132" y="189" text-anchor="end">i_we</text>
+  <path class="w" d="M140,185 H310"/>
+  <path class="w" d="M310,185 V140 H330"/>
+  <g id="gate_we"><path class="s" d="M330,105 H360 A25.0,25.0 0 0 1 360,155 H330 Z"/></g>
+  <path class="w" d="M385,130 H392 V690 H405"/>
+  <text x="420" y="188">we_sel[8:0]</text>
+  <circle class="dot" cx="392" cy="690" r="4"/>
+  <path class="w" d="M392,690 V1590 H405"/>
+  <g id="bus_wsel2"><rect class="s" x="405" y="1505" width="25" height="170"/></g>
+  <g id="bus_wsel"><rect class="s" x="405" y="195" width="25" height="1010"/></g>
+  <path class="w" d="M230,146 V1210 H445 V1150 H480"/>
+  <text x="236" y="172">sel[9]</text>
+  <text x="132" y="1234" text-anchor="end">i_re</text>
+  <path class="w" d="M140,1230 H470"/>
+  <path class="w" d="M470,1230 V1170 H480"/>
+  <g id="cloud_dec" transform="translate(165,60)"><path class="s" transform="scale(1.0)" d="M20,60 a18,18 0 0 1 -2,-34 a22,22 0 0 1 38,-14 a22,22 0 0 1 40,2 a20,20 0 0 1 22,30 a18,18 0 0 1 -18,28 a22,22 0 0 1 -38,4 a22,22 0 0 1 -42,-16 Z"/></g>
+  <g id="u_cs"><rect class="s" x="760" y="180" width="160" height="150"/><text x="840.0" y="251.0" text-anchor="middle">u_cs</text><text x="840.0" y="267.0" text-anchor="middle">ctrl_status</text></g>
+  <path class="w" d="M430,210 H760"/>
+  <text x="434" y="206">[0]</text>
+  <text x="756" y="206" text-anchor="end">i_ctrl_wr</text>
+  <circle class="dot" cx="640" cy="260" r="4"/>
+  <path class="w" d="M640,260 H760"/>
+  <text x="756" y="256" text-anchor="end">i_ctrl_start</text>
+  <text x="636" y="276" text-anchor="end">[0]</text>
+  <path class="w" d="M920,210 H2150 V1755 H1300 V1680"/>
+  <text x="924" y="206">o_start</text>
+  <text x="1304" y="1696">i_start</text>
+  <path class="w" d="M920,250 H965"/>
+  <text x="924" y="246">o_done</text>
+  <text x="970" y="254">(open)</text>
+  <path class="w" d="M920,300 H1900"/>
+  <text x="924" y="296">o_status[31:0]</text>
+  <text x="1896" y="296" text-anchor="end">cs_status</text>
+  <path class="w" d="M1840,1500 H2170 V150 H860 V180"/>
+  <text x="1844" y="1496">o_finish</text>
+  <text x="864" y="174">i_finish</text>
+  <path class="w" d="M800,330 V350 H455 V1110"/>
+  <text x="804" y="346">o_busy</text>
+  <circle class="dot" cx="800" cy="350" r="4"/>
+  <path class="w" d="M800,350 H1900"/>
+  <text x="1896" y="346" text-anchor="end">busy</text>
+  <text x="451" y="470" text-anchor="end">busy</text>
+  <g id="mux_img_inc"><path class="s" d="M780,440 L810,455 L810,495 L780,510 Z"/><text x="785" y="468">0</text><text x="785" y="498">1</text></g>
+  <g id="mux_img_ld"><path class="s" d="M860,451 L890,466 L890,506 L860,521 Z"/><text x="865" y="479">0</text><text x="865" y="509">1</text></g>
+  <path class="w" d="M810,475 H860"/>
+  <path class="w" d="M890,486 H930"/>
+  <g id="reg_img"><rect class="s" x="936" y="425" width="70" height="110"/><rect class="s" x="930" y="431" width="70" height="110"/><path class="w" d="M930,511 L944,521 L930,531"/><circle class="s" cx="965.0" cy="546" r="5"/><text x="965.0" y="481" text-anchor="middle">img_addr_q</text><text x="965.0" y="497" text-anchor="middle">[31:0]</text></g>
+  <text x="965.0" y="568" text-anchor="middle">i_reset</text>
+  <path class="w" d="M1006,486 H1320"/>
+  <circle class="dot" cx="1020" cy="486" r="4"/>
+  <path class="w" d="M1020,486 V420 H770 V464 H780"/>
+  <circle class="dot" cx="1070" cy="486" r="4"/>
+  <path class="w" d="M1070,486 V466"/>
+  <path class="w" d="M1070,434 V400 H750 V494 H780"/>
+  <g id="op_img_inc"><ellipse class="s" cx="1070" cy="450" rx="24" ry="16"/><text x="1070" y="455" text-anchor="middle">+1</text></g>
+  <circle class="dot" cx="1170" cy="486" r="4"/>
+  <path class="w" d="M1170,486 V466"/>
+  <g id="op_img_ok"><ellipse class="s" cx="1170" cy="450" rx="32" ry="16"/><text x="1170" y="455" text-anchor="middle">&lt; 256</text></g>
+  <text x="1076" y="396">img_addr_p1</text>
+  <text x="1176" y="376">img_ok</text>
+  <circle class="dot" cx="1250" cy="486" r="4"/>
+  <path class="w" d="M1250,486 V440 H1900"/>
+  <text x="1896" y="436" text-anchor="end">img_addr_q</text>
+  <path class="w" d="M1170,434 V380 H465 V515 H480"/>
+  <g id="gate_img_wr"><path class="s" d="M480,505 H510 A30.0,30.0 0 0 1 510,565 H480 Z"/><circle class="s" cx="476" cy="535" r="4"/></g>
+  <circle class="dot" cx="455" cy="535" r="4"/>
+  <path class="w" d="M455,535 H472"/>
+  <path class="w" d="M430,555 H480"/>
+  <text x="434" y="551">[5]</text>
+  <path class="w" d="M540,535 H795 V502.5"/>
+  <text x="546" y="530">img_wr</text>
+  <circle class="dot" cx="640" cy="555" r="4"/>
+  <path class="w" d="M640,555 H845 V505 H860"/>
+  <path class="w" d="M430,575 H875 V513.5"/>
+  <text x="434" y="571">[4]</text>
+  <g id="mem_img"><rect class="s" x="1320" y="460" width="160" height="230"/><path class="w" d="M1320,660 L1334,670 L1320,680"/><text x="1400.0" y="570.0" text-anchor="middle">img_mem</text><text x="1400.0" y="588.0" text-anchor="middle">256 x 8</text></g>
+  <circle class="dot" cx="1280" cy="486" r="4"/>
+  <path class="w" d="M1280,486 V526 H1320"/>
+  <text x="1316" y="482" text-anchor="end">WA</text>
+  <text x="1316" y="522" text-anchor="end">RA</text>
+  <circle class="dot" cx="795" cy="535" r="4"/>
+  <path class="w" d="M795,535 V606 H1320"/>
+  <text x="1316" y="602" text-anchor="end">WE</text>
+  <circle class="dot" cx="640" cy="636" r="4"/>
+  <path class="w" d="M640,636 H1320"/>
+  <text x="1316" y="632" text-anchor="end">WD[7:0]</text>
+  <text x="646" y="631">[7:0]</text>
+  <path class="w" d="M1480,486 H1900"/>
+  <text x="1484" y="482">RD</text>
+  <g id="mux_ker_inc"><path class="s" d="M780,740 L810,755 L810,795 L780,810 Z"/><text x="785" y="768">0</text><text x="785" y="798">1</text></g>
+  <g id="mux_ker_ld"><path class="s" d="M860,751 L890,766 L890,806 L860,821 Z"/><text x="865" y="779">0</text><text x="865" y="809">1</text></g>
+  <path class="w" d="M810,775 H860"/>
+  <path class="w" d="M890,786 H930"/>
+  <g id="reg_ker"><rect class="s" x="936" y="725" width="70" height="110"/><rect class="s" x="930" y="731" width="70" height="110"/><path class="w" d="M930,811 L944,821 L930,831"/><circle class="s" cx="965.0" cy="846" r="5"/><text x="965.0" y="781" text-anchor="middle">ker_addr_q</text><text x="965.0" y="797" text-anchor="middle">[31:0]</text></g>
+  <text x="965.0" y="868" text-anchor="middle">i_reset</text>
+  <path class="w" d="M1006,786 H1320"/>
+  <circle class="dot" cx="1020" cy="786" r="4"/>
+  <path class="w" d="M1020,786 V720 H770 V764 H780"/>
+  <circle class="dot" cx="1070" cy="786" r="4"/>
+  <path class="w" d="M1070,786 V766"/>
+  <path class="w" d="M1070,734 V700 H750 V794 H780"/>
+  <g id="op_ker_inc"><ellipse class="s" cx="1070" cy="750" rx="24" ry="16"/><text x="1070" y="755" text-anchor="middle">+1</text></g>
+  <circle class="dot" cx="1170" cy="786" r="4"/>
+  <path class="w" d="M1170,786 V766"/>
+  <g id="op_ker_ok"><ellipse class="s" cx="1170" cy="750" rx="32" ry="16"/><text x="1170" y="755" text-anchor="middle">&lt; 9</text></g>
+  <text x="1076" y="696">ker_addr_p1</text>
+  <text x="1176" y="676">ker_ok</text>
+  <circle class="dot" cx="1250" cy="786" r="4"/>
+  <path class="w" d="M1250,786 V740 H1900"/>
+  <text x="1896" y="736" text-anchor="end">ker_addr_q</text>
+  <path class="w" d="M1170,734 V680 H465 V815 H480"/>
+  <g id="gate_ker_wr"><path class="s" d="M480,805 H510 A30.0,30.0 0 0 1 510,865 H480 Z"/><circle class="s" cx="476" cy="835" r="4"/></g>
+  <circle class="dot" cx="455" cy="835" r="4"/>
+  <path class="w" d="M455,835 H472"/>
+  <path class="w" d="M430,855 H480"/>
+  <text x="434" y="851">[7]</text>
+  <path class="w" d="M540,835 H795 V802.5"/>
+  <text x="546" y="830">ker_wr</text>
+  <circle class="dot" cx="640" cy="855" r="4"/>
+  <path class="w" d="M640,855 H845 V805 H860"/>
+  <path class="w" d="M430,875 H875 V813.5"/>
+  <text x="434" y="871">[6]</text>
+  <g id="mem_ker"><rect class="s" x="1320" y="760" width="160" height="230"/><path class="w" d="M1320,960 L1334,970 L1320,980"/><text x="1400.0" y="870.0" text-anchor="middle">ker_mem</text><text x="1400.0" y="888.0" text-anchor="middle">9 x 8</text></g>
+  <circle class="dot" cx="1280" cy="786" r="4"/>
+  <path class="w" d="M1280,786 V826 H1320"/>
+  <text x="1316" y="782" text-anchor="end">WA</text>
+  <text x="1316" y="822" text-anchor="end">RA</text>
+  <circle class="dot" cx="795" cy="835" r="4"/>
+  <path class="w" d="M795,835 V906 H1320"/>
+  <text x="1316" y="902" text-anchor="end">WE</text>
+  <circle class="dot" cx="640" cy="936" r="4"/>
+  <path class="w" d="M640,936 H1320"/>
+  <text x="1316" y="932" text-anchor="end">WD[7:0]</text>
+  <text x="646" y="931">[7:0]</text>
+  <path class="w" d="M1480,786 H1900"/>
+  <text x="1484" y="782">RD</text>
+  <g id="mux_out_inc"><path class="s" d="M780,1040 L810,1055 L810,1095 L780,1110 Z"/><text x="785" y="1068">0</text><text x="785" y="1098">1</text></g>
+  <g id="mux_out_ld"><path class="s" d="M860,1051 L890,1066 L890,1106 L860,1121 Z"/><text x="865" y="1079">0</text><text x="865" y="1109">1</text></g>
+  <path class="w" d="M810,1075 H860"/>
+  <path class="w" d="M890,1086 H930"/>
+  <g id="reg_out"><rect class="s" x="936" y="1025" width="70" height="110"/><rect class="s" x="930" y="1031" width="70" height="110"/><path class="w" d="M930,1111 L944,1121 L930,1131"/><circle class="s" cx="965.0" cy="1146" r="5"/><text x="965.0" y="1081" text-anchor="middle">out_addr_q</text><text x="965.0" y="1097" text-anchor="middle">[31:0]</text></g>
+  <text x="965.0" y="1168" text-anchor="middle">i_reset</text>
+  <path class="w" d="M1006,1086 H1320"/>
+  <circle class="dot" cx="1020" cy="1086" r="4"/>
+  <path class="w" d="M1020,1086 V1020 H770 V1064 H780"/>
+  <circle class="dot" cx="1070" cy="1086" r="4"/>
+  <path class="w" d="M1070,1086 V1066"/>
+  <path class="w" d="M1070,1034 V1000 H750 V1094 H780"/>
+  <g id="op_out_inc"><ellipse class="s" cx="1070" cy="1050" rx="24" ry="16"/><text x="1070" y="1055" text-anchor="middle">+1</text></g>
+  <circle class="dot" cx="1170" cy="1086" r="4"/>
+  <path class="w" d="M1170,1086 V1066"/>
+  <g id="op_out_ok"><ellipse class="s" cx="1170" cy="1050" rx="32" ry="16"/><text x="1170" y="1055" text-anchor="middle">&lt; 196</text></g>
+  <text x="1076" y="996">out_addr_p1</text>
+  <text x="1176" y="976">out_ok</text>
+  <circle class="dot" cx="1250" cy="1086" r="4"/>
+  <path class="w" d="M1250,1086 V1040 H1900"/>
+  <text x="1896" y="1036" text-anchor="end">out_addr_q</text>
+  <path class="w" d="M1170,1034 V980 H465 V1090 H480"/>
+  <g id="gate_out_rd"><path class="s" d="M480,1080 H510 A40.0,40.0 0 0 1 510,1160 H480 Z"/><circle class="s" cx="476" cy="1110" r="4"/></g>
+  <path class="w" d="M455,1110 H472"/>
+  <path class="w" d="M560,1120 H795 V1102.5"/>
+  <text x="566" y="1115">out_rd</text>
+  <circle class="dot" cx="640" cy="1155" r="4"/>
+  <path class="w" d="M640,1155 H845 V1105 H860"/>
+  <path class="w" d="M430,1175 H875 V1113.5"/>
+  <text x="434" y="1171">[8]</text>
+  <g id="mem_out"><rect class="s" x="1320" y="1060" width="160" height="230"/><path class="w" d="M1320,1260 L1334,1270 L1320,1280"/><text x="1400.0" y="1170.0" text-anchor="middle">out_mem</text><text x="1400.0" y="1188.0" text-anchor="middle">196 x 32</text></g>
+  <text x="1316" y="1082" text-anchor="end">RA</text>
+  <path class="w" d="M1480,1086 H1900"/>
+  <text x="1484" y="1082">RD</text>
+  <text x="1896" y="482" text-anchor="end">img_rd</text>
+  <text x="1896" y="782" text-anchor="end">ker_rd</text>
+  <text x="1896" y="1082" text-anchor="end">out_rdata</text>
+  <circle class="dot" cx="640" cy="1494" r="4"/>
+  <path class="w" d="M640,1494 H860"/>
+  <path class="w" d="M640,1624 H860"/>
+  <g id="mux_w"><path class="s" d="M860,1440 L890,1455 L890,1495 L860,1510 Z"/><text x="865" y="1468">0</text><text x="865" y="1498">1</text></g>
+  <path class="w" d="M890,1475 H930"/>
+  <g id="reg_w"><rect class="s" x="936" y="1414" width="70" height="110"/><rect class="s" x="930" y="1420" width="70" height="110"/><path class="w" d="M930,1500 L944,1510 L930,1520"/><circle class="s" cx="965.0" cy="1535" r="5"/><text x="965.0" y="1470" text-anchor="middle">width_q</text><text x="965.0" y="1486" text-anchor="middle">[31:0]</text></g>
+  <text x="965.0" y="1557" text-anchor="middle">i_reset</text>
+  <circle class="dot" cx="1020" cy="1475" r="4"/>
+  <path class="w" d="M1020,1475 V1430 H840 V1464 H860"/>
+  <path class="w" d="M430,1525 H875 V1502.5"/>
+  <text x="434" y="1521">[2]</text>
+  <path class="w" d="M1006,1475 H1150"/>
+  <circle class="dot" cx="1080" cy="1475" r="4"/>
+  <path class="w" d="M1080,1475 V1710 H1940 V1130"/>
+  <text x="1944" y="1146">width_q</text>
+  <g id="mux_h"><path class="s" d="M860,1570 L890,1585 L890,1625 L860,1640 Z"/><text x="865" y="1598">0</text><text x="865" y="1628">1</text></g>
+  <path class="w" d="M890,1605 H930"/>
+  <g id="reg_h"><rect class="s" x="936" y="1544" width="70" height="110"/><rect class="s" x="930" y="1550" width="70" height="110"/><path class="w" d="M930,1630 L944,1640 L930,1650"/><circle class="s" cx="965.0" cy="1665" r="5"/><text x="965.0" y="1600" text-anchor="middle">height_q</text><text x="965.0" y="1616" text-anchor="middle">[31:0]</text></g>
+  <text x="965.0" y="1687" text-anchor="middle">i_reset</text>
+  <circle class="dot" cx="1020" cy="1605" r="4"/>
+  <path class="w" d="M1020,1605 V1560 H840 V1594 H860"/>
+  <path class="w" d="M430,1655 H875 V1632.5"/>
+  <text x="434" y="1651">[3]</text>
+  <path class="w" d="M1006,1605 H1150"/>
+  <circle class="dot" cx="1110" cy="1605" r="4"/>
+  <path class="w" d="M1110,1605 V1730 H2000 V1130"/>
+  <text x="2004" y="1146">height_q</text>
+  <text x="1146" y="1471" text-anchor="end">i_width</text>
+  <text x="1146" y="1601" text-anchor="end">i_height</text>
+  <g id="u_core"><rect class="s" x="1150" y="1440" width="690" height="240"/><text x="1495.0" y="1556.0" text-anchor="middle">u_core</text><text x="1495.0" y="1572.0" text-anchor="middle">conv_core</text></g>
+  <path class="w" d="M1170,1440 V1350 H1200"/>
+  <text x="1174" y="1434">o_out_we</text>
+  <g id="gate_out_we"><path class="s" d="M1200,1340 H1230 A20.0,20.0 0 0 1 1230,1380 H1200 Z"/></g>
+  <path class="w" d="M1250,1360 H1340 V1290"/>
+  <text x="1344" y="1304">WE_c</text>
+  <text x="1256" y="1355">out_we</text>
+  <path class="w" d="M1400,1440 V1290"/>
+  <text x="1404" y="1434">o_out_idx</text>
+  <text x="1404" y="1304">WA_c</text>
+  <circle class="dot" cx="1400" cy="1395" r="4"/>
+  <path class="w" d="M1400,1395 H1344"/>
+  <g id="op_oidx_ok"><ellipse class="s" cx="1310" cy="1395" rx="34" ry="16"/><text x="1310" y="1400" text-anchor="middle">&lt; 196</text></g>
+  <path class="w" d="M1276,1395 H1185 V1370 H1200"/>
+  <path class="w" d="M1470,1440 V1290"/>
+  <text x="1474" y="1434">o_out_data</text>
+  <text x="1474" y="1304">WD_c</text>
+  <path class="w" d="M1560,1440 V906 H1480"/>
+  <text x="1564" y="1434">o_ker_idx</text>
+  <text x="1484" y="902">RA_c</text>
+  <circle class="dot" cx="1560" cy="960" r="4"/>
+  <path class="w" d="M1560,960 H1572"/>
+  <g id="op_coef_ok"><ellipse class="s" cx="1600" cy="960" rx="28" ry="16"/><text x="1600" y="965" text-anchor="middle">&lt; 9</text></g>
+  <path class="w" d="M1600,944 V874.5"/>
+  <path class="w" d="M1480,866 H1585"/>
+  <text x="1484" y="862">RD_c</text>
+  <g id="mux_coef"><path class="s" d="M1585,812 L1615,827 L1615,867 L1585,882 Z"/><text x="1590" y="840">0</text><text x="1590" y="870">1</text></g>
+  <path class="w" d="M1565,836 H1585"/>
+  <text x="1561" y="840" text-anchor="end">8'h00</text>
+  <path class="w" d="M1615,847 H1640 V1440"/>
+  <text x="1644" y="1434">i_ker_coef</text>
+  <path class="w" d="M1480,566 H1800 V1440"/>
+  <text x="1484" y="562">RD_c</text>
+  <text x="1804" y="1434">i_img_pix</text>
+  <path class="w" d="M1720,1440 V606 H1480"/>
+  <text x="1724" y="1434">o_img_idx</text>
+  <text x="1484" y="602">RA_c</text>
+  <g id="blk_rdata"><rect class="s" x="1900" y="280" width="150" height="850"/><text x="1975.0" y="709.0" text-anchor="middle">rdata_mux</text></g>
+  <path class="w" d="M2050,700 H2250"/>
+  <text x="2250" y="696" text-anchor="end">o_rdata[31:0]</text>
+</svg>
