@@ -1,8 +1,9 @@
 # ============================================================================
-# Allow-list: only RTL/testbench/software sources, simulation scripts, test
-# input data, the design specification with its figures/diagrams, and README
-# are committed. Everything else (AI tooling, session notes, simulator output,
-# build products, archives, reference PDFs) stays local.
+# Project allow-list (installed as .gitignore by init_project): only HDL
+# sources (rtl/, tb/, tc/), hand-written simulation scripts (sim/), the source
+# specification (PDF/Markdown), diagram SVGs, vplan Markdown and README are
+# committed. Everything else (generated specs, CLAUDE.md, AGENTS.md, .claude/,
+# .agents/, memory_bank/, simulator output) stays local.
 # ============================================================================
 
 # 1. Project root: ignore everything ...
@@ -10,12 +11,11 @@
 
 # ... except these
 !/.gitignore
-!/README*
+!/README.md
 !/rtl/
 !/tb/
 !/tc/
 !/sim/
-!/software/
 !/doc/
 
 # 2. rtl/, tb/, tc/: HDL source code only
@@ -24,9 +24,6 @@
 !/rtl/*.vh
 !/rtl/*.sv
 !/rtl/*.svh
-!/rtl/fpga/
-/rtl/fpga/*
-!/rtl/fpga/*.v
 /tb/*
 !/tb/*.v
 !/tb/*.vh
@@ -38,31 +35,54 @@
 !/tc/*.sv
 !/tc/*.svh
 
-# 3. sim/: hand-written scripts only (no work/, log/, coverage/, *.ucdb, *.wlf, ...)
+# 3. sim/: hand-written scripts only; every Makefile / simulator output
+#    (work, log, coverage, covhtmlreport, *.wlf, *.ucdb, run_test.v, ...) is ignored
 /sim/*
 !/sim/Makefile
 !/sim/*.f
 !/sim/pat.list
 !/sim/*.csh
 !/sim/*.tcl
+!/sim/exclude.do
 !/sim/script/
 
-# 4. software/: sources only
-/software/build/
-
-# 5. doc/: spec, figures, diagrams, test input data
+# 4. doc/: source spec (.pdf, .md), diagram SVGs, vplan Markdown only
 /doc/*
 !/doc/spec/
 !/doc/diagram/
-!/doc/database/
+!/doc/vplan/
 /doc/spec/*
-!/doc/spec/riscv_soc_conv3x3_design_spec.md
-!/doc/spec/riscv_soc_conv3x3_design_spec_VI.md
-!/doc/spec/architecture/
-!/doc/spec/figures/
+!/doc/spec/source/
+/doc/spec/source/*
+!/doc/spec/source/*.pdf
+!/doc/spec/source/*.md
+/doc/diagram/**
+!/doc/diagram/**/
+!/doc/diagram/**/*.svg
+/doc/vplan/*
+!/doc/vplan/*.md
+
+# 5. Project extras: FPGA wrapper RTL, software sources, test input data;
+#    PDFs in doc/spec/source/ stay local
+!/rtl/fpga/
+/rtl/fpga/*
+!/rtl/fpga/*.v
+!/software/
+/software/*
+!/software/*.S
+!/software/*.s
+!/software/*.c
+!/software/*.h
+!/doc/database/
+/doc/database/*
+!/doc/database/input/
+!/doc/database/output/
 /doc/database/output/*
+!/doc/database/output/.gitkeep
+/doc/spec/source/*.pdf
 
 # 6. Anywhere: tool / editor leftovers
+node_modules/
 __pycache__/
 *.pyc
 *~

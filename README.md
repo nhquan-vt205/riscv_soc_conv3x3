@@ -3,7 +3,7 @@
 Implementation C of EE3215 Milestone 1: the single-cycle RV32I SoC of Implementation A plus a memory-mapped 3x3 convolution accelerator (`conv_mmio`, base `0x4000_0200`). The accelerator is a loop-control FSMD with exactly one hardware multiplier (one product per kernel tap); it is not a MAC array.
 _VI:_ Implementation C của Milestone 1 EE3215: SoC RV32I single-cycle của Implementation A cộng accelerator tích chập 3x3 qua MMIO. Accelerator là FSMD điều khiển vòng lặp, dùng đúng một bộ nhân phần cứng (mỗi tap kernel một phép nhân), không phải mảng MAC.
 
-Specification: `doc/spec/riscv_soc_conv3x3_design_spec.md` (normative, English) and `doc/spec/riscv_soc_conv3x3_design_spec_VI.md` (Vietnamese); figures in `doc/spec/figures/`.
+Specification: `doc/spec/riscv_soc_conv3x3_design_spec.md` (normative, English) and `doc/spec/riscv_soc_conv3x3_design_spec_VI.md` (Vietnamese), with figures in `doc/spec/figures/`, are kept outside the repository.
 _VI:_ Đặc tả: `doc/spec/riscv_soc_conv3x3_design_spec.md` (bản chuẩn, tiếng Anh) và `doc/spec/riscv_soc_conv3x3_design_spec_VI.md` (tiếng Việt).
 
 ## Contents
